@@ -16,6 +16,16 @@ label{display:block;font-weight:650}button,select{width:100%;background:#253129;
 .maphead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.objective{color:var(--gold);font-weight:650}.view-toggle{width:auto;font-size:14px;padding:6px 10px}canvas{image-rendering:pixelated}canvas{display:block;width:100%;height:auto;background:#101713;border:1px solid #425148;border-radius:9px;cursor:crosshair}.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 0;color:var(--muted)}.you{color:var(--green)}.flag{color:#b5d2ff}.barr{color:var(--gold)}
 .controls{display:flex;gap:6px;align-items:center}.controls button{width:auto;min-width:40px}.controls .interact{flex:1}.status{min-height:3em;margin-top:10px}.actions{margin:12px 0}.actions button{text-align:left}.npc{padding:14px;background:#111713;border:1px solid #526757;border-radius:9px;margin-top:12px}.npc h3{color:var(--gold);font-size:15px;margin:0 0 8px}.npc p{margin:0 0 8px}.npc .actions{margin-bottom:0}.npc.choosing #context{min-height:88px;padding:14px;background:#1b2824;border-left:3px solid var(--green);border-radius:6px;color:var(--ink)}.npc.choosing .actions{gap:4px}.npc.choosing button{padding:8px 14px}.npc.choosing button:focus-visible{background:#33564b;outline-offset:-2px}.layout.illustrated{grid-template-columns:minmax(0,1fr)}.scene-frame{position:relative}.scene-hud{position:absolute;top:3%;left:2%;display:grid;justify-items:start;gap:4px;pointer-events:none;color:#ffe2a1;font:800 clamp(10px,2vw,20px)/1.15 ui-monospace,monospace;text-shadow:1px 2px #000;letter-spacing:.04em}.scene-hud span{display:block;padding:5px 8px;border:2px solid #d7ab61;background:#191c20;box-shadow:inset 0 0 0 2px #443322}.scene-hud #scene-timer{color:#fff5e1}.illustrated #map{border-color:#8a7148}.layout.build-only{display:block;max-width:700px;margin:0 auto}.build-only .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.build-only .npc{padding:clamp(16px,4vw,26px);margin-top:8px}.build-only .npc #context{font-size:clamp(17px,3vw,21px)}.npc .actions button{padding:12px 16px}.npc .actions button:only-child{background:var(--gold);color:#151b17;font-weight:750}.practice-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px}.practice-heading p{color:var(--muted)}.inventory,.history{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}.inventory strong{color:var(--green)}ul{padding-left:20px;margin:6px 0 0}li{margin:4px 0}
 @media(max-width:750px){.layout{grid-template-columns:1fr}.config{grid-template-columns:1fr 1fr}}@media(max-width:360px){.config{grid-template-columns:1fr}.controls button{min-width:30px;padding:5px}}
+html{scrollbar-gutter:stable}body:has(#barricade-modal[open]){overflow:hidden}
+#barricade-modal{width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;padding:0;border:2px solid #d0a45f;border-radius:10px;background:#1d2224;color:var(--ink);box-shadow:0 14px 45px #000a}
+#barricade-modal::backdrop{background:#0b120e69}
+#barricade-modal .npc{margin:0;padding:clamp(14px,4vw,23px);border:0;border-radius:0;background:none}
+#barricade-modal .npc h3{padding-right:28px;font-family:ui-monospace,monospace;font-size:clamp(15px,4vw,19px);color:#ffe2a1}
+#barricade-modal .npc #context{background:#2b2d2a;border:1px solid #65573e;border-radius:6px;min-height:0;padding:12px;color:#fff1d0}
+#barricade-modal .actions button{background:#25372b;border-color:#6b7560}
+#barricade-modal .actions button:only-child{background:var(--gold);color:#151b17}
+#barricade-modal .actions button:hover,#barricade-modal .actions button:focus-visible{outline-color:#ffe2a1;background:#3a5742;color:#fff4de}
+#close-barricade-modal{position:absolute;top:8px;right:8px;width:32px;height:32px;padding:0;font:22px/1 system-ui,sans-serif;background:#272b27;border-color:#726248;color:#ffe2a1}
 </style>
 </head>
 <body>
@@ -42,12 +52,12 @@ label{display:block;font-weight:650}button,select{width:100%;background:#253129;
 </section>
 <aside aria-label="Ações e tempos">
 <div class="practice-heading"><h2 id="practice-title">Treino</h2><p id="practice-location"></p></div>
-<div id="dialogue">
+<div id="dialogue-home"><div id="dialogue">
 <h3 id="npc-name" hidden></h3>
 <p id="context" aria-live="polite"></p>
 <p id="npc-hint" class="muted" hidden></p>
 <div class="actions" id="actions"></div>
-</div>
+</div></div>
 <div class="metrics">
 <div class="metric"><small>Montagem</small><strong id="assemblyTime">—</strong></div>
 <div class="metric" id="run-metric"><small>Missão</small><strong id="runTime">—</strong></div>
@@ -59,6 +69,10 @@ label{display:block;font-weight:650}button,select{width:100%;background:#253129;
 </div>
 <footer class="site-footer"><p>Desenvolvido por Diogo Alex da Silva</p><p>© 2026 Diogo Alex da Silva. Todos os direitos reservados.</p></footer>
 </main>
+<dialog id="barricade-modal" aria-labelledby="npc-name">
+<button id="close-barricade-modal" type="button" aria-label="Sair da montagem">×</button>
+<div id="dialogue-overlay"></div>
+</dialog>
 <script>
 'use strict';
 
@@ -553,7 +567,6 @@ function openWalkingAssembly() {
   openBarricade(state.target);
   say('Você chegou. Clique em Começar montagem para fazer o teste.');
   render();
-  $('actions').firstElementChild?.focus();
 }
 function availableAction() {
   if (state.runEnd !== null || (state.mode === 'build' && state.built.size)) return '';
@@ -664,7 +677,7 @@ function addAction(label,handler) {
   button.textContent=label;
   button.onclick=() => {
     handler();
-    if (state.panel === 'barrier') $('actions').firstElementChild?.focus();
+    if (state.panel === 'barrier') $('actions').firstElementChild?.focus({preventScroll:true});
   };
   $('actions').append(button);
 }
@@ -702,6 +715,28 @@ function renderBarricade() {
   if ($('hints').checked) setHint(question.hint);
   materials.forEach((item,index) => addAction(item.name,() => assemble(index)));
 }
+function syncBarricadeModal(visible) {
+  const modal=$('barricade-modal');
+  const dialogue=$('dialogue');
+  const destination=$(visible ? 'dialogue-overlay' : 'dialogue-home');
+  if (dialogue.parentElement !== destination) destination.append(dialogue);
+  if (visible && !modal.open) {
+    modal.showModal();
+    $('actions').firstElementChild?.focus({preventScroll:true});
+  } else if (!visible && modal.open) {
+    modal.close();
+    canvas.focus({preventScroll:true});
+  }
+}
+function exitBarricade() {
+  if (state.panel !== 'barrier') return;
+  state.panel='';
+  state.phase='';
+  state.assemblyStart=null;
+  state.assemblyEnd=null;
+  say('Você saiu da montagem. Interaja com a barricada para tentar de novo.');
+  render();
+}
 function render() {
   const buildOnly=state.mode === 'build';
   $('layout').classList.toggle('build-only',buildOnly);
@@ -728,8 +763,10 @@ function render() {
   $('actions').replaceChildren();
   if (inBarricade) {
     renderBarricade();
+    syncBarricadeModal(!buildOnly);
     return;
   }
+  syncBarricadeModal(false);
   if (state.panel === 'flag') {
     $('context').textContent='Destinos da bandeira';
     state.castle.flags.forEach(flag => addAction(flag[0]+($('hints').checked ? ' · Barricada '+(flag[2]+1) : ''),() => takeFlag(flag)));
@@ -846,6 +883,11 @@ document.addEventListener('keydown',event => {
 });
 document.querySelectorAll('[data-dir]').forEach(button => {
   button.onclick=() => moveWithControls(button.dataset.dir.split(',').map(Number));
+});
+$('close-barricade-modal').onclick=exitBarricade;
+$('barricade-modal').addEventListener('cancel',event => {
+  event.preventDefault();
+  exitBarricade();
 });
 $('view-toggle').onclick=() => {
   closeView=!closeView;
