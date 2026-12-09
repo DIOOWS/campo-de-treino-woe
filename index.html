@@ -26,6 +26,8 @@ html{scrollbar-gutter:stable}body:has(#barricade-modal[open]){overflow:hidden}
 #barricade-modal .actions button:only-child{background:var(--gold);color:#151b17}
 #barricade-modal .actions button:hover,#barricade-modal .actions button:focus-visible{outline-color:#ffe2a1;background:#3a5742;color:#fff4de}
 #close-barricade-modal{position:absolute;top:8px;right:8px;width:32px;height:32px;padding:0;font:22px/1 system-ui,sans-serif;background:#272b27;border-color:#726248;color:#ffe2a1}
+.siege-hud{background:#1b2420;border:1px solid #7f6947;border-radius:8px;padding:10px;margin:10px 0;display:grid;gap:8px}
+.siege-score,.siege-controls{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.siege-score strong{color:#ffe2a1}.siege-score span{white-space:nowrap}.siege-controls button{width:auto;flex:1 1 auto}.siege-controls .primary{flex:2 1 auto}.siege-hud #siege-phase{color:var(--gold);font-weight:750}
 </style>
 </head>
 <body>
@@ -33,7 +35,7 @@ html{scrollbar-gutter:stable}body:has(#barricade-modal[open]){overflow:hidden}
 <header class="brand"><img src="data:image/webp;base64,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" width="192" height="192" alt=""><div><h1>Campo de Treino WoE</h1><p class="muted">Treino de barricadas e bandeiras da WoE 2.0.</p></div></header>
 <section class="config" aria-label="Configuração do treino">
 <label>Castelo<select id="castle"></select></label>
-<label>Modo<select id="mode"><option value="free">Exploração livre</option><option value="series" selected>Montar as 3 barricadas</option><option value="walk">Andar até a barricada</option><option value="build">Só barricada</option><option value="flag">Treino de bandeiras</option><option value="mission">Missão completa</option></select></label>
+<label>Modo<select id="mode"><option value="free">Exploração livre</option><option value="siege" selected>Defenda o Emperium</option><option value="series">Montar as 3 barricadas</option><option value="walk">Andar até a barricada</option><option value="build">Só barricada</option><option value="flag">Treino de bandeiras</option><option value="mission">Missão completa</option></select></label>
 <label id="target-control">Barricada<select id="target"><option value="random">Sortear</option><option value="0">Barricada 1</option><option value="1">Barricada 2</option><option value="2">Barricada 3</option></select></label>
 <label class="check"><input type="checkbox" id="hints"> Mostrar dicas</label>
 <button class="primary" id="restart">Reiniciar treino</button>
@@ -41,6 +43,15 @@ html{scrollbar-gutter:stable}body:has(#barricade-modal[open]){overflow:hidden}
 <div class="layout" id="layout">
 <section id="map-panel" aria-label="Mapa do castelo">
 <div class="maphead"><h2 id="title"></h2><p class="objective" id="objective"></p><button class="view-toggle" id="sector-travel" type="button" hidden></button><button class="view-toggle" id="view-toggle" aria-pressed="false">Aproximar câmera</button></div>
+<div id="siege-hud" class="siege-hud" hidden>
+<p id="siege-phase"></p>
+<div class="siege-score"><span>Emperium <strong id="siege-crystal"></strong></span><span>Líder <strong id="siege-leader"></strong></span><span>Aliados <strong id="siege-allies"></strong></span><span id="siege-wave"></span></div>
+<div class="siege-controls">
+<button id="siege-start" type="button" class="primary">Iniciar invasão</button>
+<button id="siege-order" type="button">Defender aqui [G]</button>
+<button id="siege-strike" type="button">Atacar [Espaço]</button>
+<button id="siege-recall" type="button">Recall [R]</button>
+</div></div>
 <div class="scene-frame"><canvas id="map" width="800" height="530" tabindex="0" aria-label="Mapa do castelo. Use as setas ou WASD para andar e Enter para interagir."></canvas><div id="scene-hud" class="scene-hud" hidden aria-hidden="true"><span>CAMPO DE TREINO WoE</span><span id="scene-timer">00:00.0</span></div></div>
 <div class="legend"><span class="you">● Você</span><span class="flag">⚑ Bandeira</span><span class="barr">①–③ Barricadas</span><span>✧ Emperium</span></div>
 <div class="controls" aria-label="Controles">
@@ -187,15 +198,261 @@ function floorPlan(castle) {
   }
   return tiles;
 }
+const siegeWaves=[
+  {count:4,health:26,damage:4,spawn:1600},
+  {count:6,health:35,damage:5,spawn:1400},
+  {count:8,health:44,damage:6,spawn:1200}
+];
+const siegePulse=450;
+const playerMaxHealth=100;
+const crystalMaxHealth=150;
+const wallMaxHealth=105;
+
+function newSiege() {
+  return {
+    phase:'prepare',wave:0,deadline:0,nextSpawn:0,nextPulse:0,remaining:0,
+    leader:playerMaxHealth,crystal:crystalMaxHealth,walls:[0,0,0],
+    allies:[[7,0],[16,1],[25,1],[33,1]].map(position=>({position,hp:56})),
+    enemies:[],hold:null,recallEnd:null,recallReady:0,strikeReady:0,respawnAt:0,
+    defeated:0
+  };
+}
+function activeSiege() {
+  return state.siege && ['wave','break','countdown'].includes(state.siege.phase);
+}
+function distance(a,b) { return Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]); }
+function nearestUnit(units,point,range) {
+  let selected=null;
+  let best=range+1;
+  for (const unit of units) {
+    const separation=distance(unit.position,point);
+    if (unit.hp>0 && separation<best) {best=separation;selected=unit;}
+  }
+  return selected;
+}
+function siegeObjective() {
+  const s=state.siege;
+  if (s.phase==='victory') return 'Vitória · Emperium protegido';
+  if (s.phase==='defeat') return 'Derrota · Emperium destruído';
+  if (s.phase==='prepare') return state.built.size+'/3 barricadas montadas';
+  if (s.phase==='countdown') return 'Invasão em '+secondsLeft(s.deadline,performance.now())+' s';
+  if (s.phase==='break') return 'Próxima onda em '+secondsLeft(s.deadline,performance.now())+' s';
+  return 'Onda '+s.wave+'/3 · Proteja o Emperium';
+}
+function secondsLeft(deadline,now) { return Math.max(0,Math.ceil((deadline-now)/1000)); }
+function startInvasion() {
+  if (state.siege?.phase!=='prepare' || state.panel) return;
+  stopWalking();
+  const now=performance.now();
+  state.siege.phase='countdown';
+  state.siege.deadline=now+5000;
+  state.siege.nextPulse=now;
+  say('Os invasores estão chegando pelo portão do Pátio Externo.');
+  render();
+}
+function beginWave(now) {
+  const s=state.siege;
+  s.phase='wave';
+  s.wave++;
+  s.remaining=siegeWaves[s.wave-1].count;
+  s.nextSpawn=now;
+  state.runStart ??= now;
+  say('Onda '+s.wave+' de 3 entrando pelo portão.');
+}
+function resolveSiege(won,now) {
+  const s=state.siege;
+  s.phase=won ? 'victory' : 'defeat';
+  s.recallEnd=null;
+  state.runEnd=now;
+  stopWalking();
+  if (won) saveRecord(runRecordKey('siege'),now-state.runStart);
+  say(won ? 'Vitória! Você resistiu às três ondas e protegeu o Emperium.' : 'O Emperium foi destruído. Reinicie para reorganizar a defesa.');
+  render();
+}
+function markDefense() {
+  const s=state.siege;
+  if (!s || state.panel || state.runEnd!==null || s.respawnAt) return;
+  s.hold=[...state.point];
+  say('Os aliados vivos estão se deslocando a pé para a sua posição.');
+  updateSiegeHud(performance.now());
+}
+function rallyPoints(point,count) {
+  const options=state.tiles.filter(tile=>distance(tile,point)<=2);
+  options.sort((a,b)=>distance(a,point)-distance(b,point));
+  return Array.from({length:count},(_,i)=>options[i] ?? point);
+}
+function callRecall() {
+  const s=state.siege;
+  const now=performance.now();
+  if (!activeSiege() || state.panel || s.respawnAt || s.recallEnd || now<s.recallReady || !s.allies.some(a=>a.hp>0)) return;
+  stopWalking();
+  s.recallEnd=now+2400;
+  say('Conjurando Recall. Fique parado e evite ser atingido.');
+  updateSiegeHud(now);
+}
+function interruptRecall(now) {
+  const s=state.siege;
+  if (!s?.recallEnd) return;
+  s.recallEnd=null;
+  s.recallReady=now+4000;
+  say('Recall interrompido. Tente de novo quando estiver em segurança.');
+}
+function strikeInvader() {
+  const s=state.siege;
+  const now=performance.now();
+  if (s?.phase!=='wave' || s.respawnAt || now<s.strikeReady) return;
+  const target=nearestUnit(s.enemies,state.point,2);
+  if (!target) {
+    say('Chegue a até dois passos de um invasor para atacar.');
+    return;
+  }
+  s.strikeReady=now+650;
+  interruptRecall(now);
+  target.hp-=18;
+  if (!motionFrame) drawWorld();
+  updateSiegeHud(now);
+}
+function moveAllies(s) {
+  const alive=s.allies.filter(unit=>unit.hp>0);
+  const stations=s.hold ? rallyPoints(s.hold,alive.length) : [];
+  alive.forEach((ally,index)=>{
+    const enemy=nearestUnit(s.enemies,ally.position,2);
+    if (enemy) enemy.hp-=6;
+    else if (stations[index] && !same(ally.position,stations[index])) {
+      ally.position=pathTo(stations[index],ally.position)[0] ?? ally.position;
+    }
+  });
+}
+function advanceEnemies(s,now) {
+  const core=state.castle.core;
+  for (const enemy of s.enemies) {
+    if (enemy.hp<=0) continue;
+    const x=enemy.position[0];
+    const wall=state.castle.barriers.findIndex((position,index)=>position[0]===x+1 && s.walls[index]>0);
+    if (wall>=0) {
+      s.walls[wall]=Math.max(0,s.walls[wall]-enemy.damage);
+      if (s.walls[wall]===0) {
+        state.built.delete(wall);
+        say('A Barricada '+(wall+1)+' caiu.');
+      }
+      continue;
+    }
+    const defender=nearestUnit(s.allies,enemy.position,1);
+    if (defender) {
+      defender.hp-=enemy.damage;
+      continue;
+    }
+    if (!s.respawnAt && distance(state.point,enemy.position)<=1) {
+      interruptRecall(now);
+      s.leader=Math.max(0,s.leader-enemy.damage);
+      if (!s.leader) {
+        stopWalking();
+        s.respawnAt=now+4500;
+        say('Líder derrubado. Você voltará ao Emperium em instantes.');
+      }
+      continue;
+    }
+    if (x>=core[0]-1) s.crystal=Math.max(0,s.crystal-enemy.damage);
+    else if (now>=enemy.nextMove) {
+      enemy.position=[x+1,1];
+      enemy.nextMove=now+880;
+    }
+  }
+}
+function tickSiege(now) {
+  const s=state.siege;
+  if (!s || s.phase==='victory' || s.phase==='defeat') return;
+  if (s.phase==='prepare') {
+    if (s.hold && now>=s.nextPulse) {
+      s.nextPulse=now+siegePulse;
+      moveAllies(s);
+      if (!motionFrame) drawWorld();
+    }
+    return;
+  }
+  if (s.respawnAt && now>=s.respawnAt) {
+    s.respawnAt=0;
+    s.leader=playerMaxHealth;
+    state.point=state.castle.core;
+    state.scenery=null;
+    say('Você voltou à sala do Emperium.');
+  }
+  if (s.recallEnd && now>=s.recallEnd) {
+    const allies=s.allies.filter(unit=>unit.hp>0);
+    const positions=rallyPoints(state.point,allies.length);
+    allies.forEach((unit,index)=>{unit.position=positions[index];});
+    s.hold=[...state.point];
+    s.recallEnd=null;
+    s.recallReady=now+24000;
+    say('Recall concluído. '+allies.length+' aliados se reagruparam com você.');
+  }
+  if ((s.phase==='countdown'||s.phase==='break') && now>=s.deadline) beginWave(now);
+  if (s.phase==='wave' && s.remaining && now>=s.nextSpawn) {
+    const rules=siegeWaves[s.wave-1];
+    s.enemies.push({position:[...state.castle.home],hp:rules.health,damage:rules.damage,nextMove:now});
+    s.remaining--;
+    s.nextSpawn=now+rules.spawn;
+  }
+  if (now>=s.nextPulse) {
+    s.nextPulse=now+siegePulse;
+    moveAllies(s);
+    if (s.phase==='wave') advanceEnemies(s,now);
+    const before=s.enemies.length;
+    s.enemies=s.enemies.filter(unit=>unit.hp>0);
+    s.defeated+=before-s.enemies.length;
+    if (!s.crystal) {resolveSiege(false,now);return;}
+    if (s.phase==='wave' && !s.remaining && !s.enemies.length) {
+      if (s.wave===siegeWaves.length) {resolveSiege(true,now);return;}
+      s.phase='break';
+      s.deadline=now+5000;
+      s.leader=Math.min(playerMaxHealth,s.leader+20);
+      for (const a of s.allies) if (a.hp>0) a.hp=Math.min(56,a.hp+12);
+      say('Onda repelida. Use a pausa para reagrupar a defesa.');
+    }
+    if (!motionFrame) draw();
+  }
+  updateSiegeHud(now);
+}
+function updateSiegeHud(now) {
+  const s=state.siege;
+  const hud=$('siege-hud');
+  hud.hidden=!s;
+  if (!s) return;
+  $('siege-phase').textContent=siegeObjective();
+  $('siege-crystal').textContent=s.crystal+'/'+crystalMaxHealth;
+  $('siege-leader').textContent=s.respawnAt ? 'Volta em '+secondsLeft(s.respawnAt,now)+' s' : s.leader+'/'+playerMaxHealth;
+  const alive=s.allies.filter(unit=>unit.hp>0).length;
+  $('siege-allies').textContent=alive+'/'+s.allies.length;
+  $('siege-wave').textContent=s.defeated+' repelidos · '+(s.enemies.filter(unit=>unit.hp>0).length)+' no mapa';
+  $('siege-start').hidden=s.phase!=='prepare';
+  $('siege-start').disabled=Boolean(state.panel);
+  $('siege-order').disabled=Boolean(state.panel || s.respawnAt || state.runEnd!==null || !alive);
+  $('siege-strike').disabled=s.phase!=='wave' || Boolean(s.respawnAt) || now<s.strikeReady;
+  const recall=$('siege-recall');
+  recall.disabled=!activeSiege() || Boolean(s.respawnAt || s.recallEnd || !alive) || now<s.recallReady;
+  recall.textContent=s.recallEnd ? 'Recall · conjurando' : now<s.recallReady ? 'Recall · '+secondsLeft(s.recallReady,now)+' s' : 'Recall [R]';
+}
+function drawCombatant(unit,x,y,enemy) {
+  const hue=enemy?'#ce7464':'#7eb1d6';
+  pen.fillStyle='#141819b0';pen.beginPath();pen.ellipse(x,y+1,10,4,0,0,Math.PI*2);pen.fill();
+  surface([[x-9,y-21],[x+7,y-21],[x+10,y-4],[x-8,y-4]],hue,'#3e3338');
+  pen.fillStyle='#a8a497';pen.fillRect(x-6,y-28,13,9);
+  pen.fillStyle='#393638';pen.fillRect(x-4,y-24,11,3);
+  pen.fillStyle='#131617';pen.fillRect(x-10,y-35,20,3);
+  pen.fillStyle=hue;pen.fillRect(x-10,y-35,Math.min(20,unit.hp/56*20),3);
+}
+
 function reset() {
   stopWalking();
   stopMotion();
+  const mode = $('mode').value;
+  if (mode === 'siege') $('castle').value='0';
+  $('castle').disabled=mode==='siege';
   const castleIndex = Number($('castle').value);
   const castle = castles[castleIndex];
   canvas.height=castle.illustrated ? 450 : 530;
-  const mode = $('mode').value;
   const preference = $('target').value;
-  const series=mode === 'series';
+  const series=mode === 'series' || mode === 'siege';
   const selection=preference === 'random' ? shuffled([0,1,2].filter(index => index !== lastTarget))[0] : Number(preference);
   const target=series ? 2 : selection;
   $('target').disabled=mode === 'free' || series;
@@ -207,12 +464,14 @@ function reset() {
     point:buildOnly ? castle.barriers[target] : series ? castle.core : castle.home,
     facing:1, error:0, built:new Set(), usedFlag:false, returned:false,
     active:-1, step:0, sequence:[], shortAssembly:false, phase:'', panel:'', assemblyStart:null, assemblyEnd:null,
-    runStart:null, runEnd:null
+    runStart:null, runEnd:null, siege:mode === 'siege' ? newSiege() : null
   };
   state.tiles=[...state.floor].map(key => key.split(',').map(Number)).sort((a,b) => a[0]+a[1]-b[0]-b[1]);
   if (buildOnly) {
     openBarricade(target);
     say('Escolha uma rodada para começar a montagem cronometrada.');
+  } else if (mode === 'siege') {
+    say('Prepare as defesas e clique em Iniciar invasão quando estiver pronto.');
   } else if (series) {
     say('Comece pelo Emperium e monte as barricadas na ordem 3 → 2 → 1.');
   } else {
@@ -220,9 +479,13 @@ function reset() {
   }
   render();
 }
-function walkingAssembly() { return state.mode === 'walk' || state.mode === 'series'; }
+function walkingAssembly() {
+  return state.mode === 'walk' || state.mode === 'series' ||
+    state.siege?.phase==='prepare' && state.target>=0;
+}
 function say(message) { $('status').textContent = message; }
 function objective() {
+  if (state.siege) return siegeObjective();
   const target = 'Barricada '+(state.target+1);
   if (state.runEnd !== null || (state.mode === 'build' && state.built.size)) return 'Treino concluído';
   if (state.mode === 'free') return 'Explore à vontade';
@@ -495,7 +758,12 @@ function drawWorld(point=state.point,motion=0) {
       else drawBarricade(x,y);
     }
   }));
-  props.push({position:point,draw:() => drawCharacter(point,motion)});
+  const battle=state.siege;
+  if (!battle?.respawnAt) props.push({position:point,draw:() => drawCharacter(point,motion)});
+  if (battle) {
+    for (const ally of battle.allies) if (ally.hp>0) props.push({position:ally.position,draw:(x,y)=>drawCombatant(ally,x,y,false)});
+    for (const enemy of battle.enemies) if (enemy.hp>0) props.push({position:enemy.position,draw:(x,y)=>drawCombatant(enemy,x,y,true)});
+  }
   if (!castle.illustrated) props.push({position:castle.hall,draw:drawFlag},{position:castle.core,draw:drawEmperium});
   props.sort((a,b) => a.position[0]+a.position[1]-b.position[0]-b.position[1]);
   for(const prop of props) if(inVisibleSector(prop.position)) prop.draw(...project(prop.position));
@@ -504,7 +772,8 @@ function drawWorld(point=state.point,motion=0) {
     const [x,y]=project(position);
     const built=state.built.has(index);
     const selected=walkingAssembly() && index === state.target;
-    const name=built ? 'Montada '+(index+1) : (selected ? 'Montar barricada ' : 'Barricada ')+(index+1);
+    const name=built && activeSiege() ? 'Barricada '+(index+1)+' · '+state.siege.walls[index] :
+      built ? 'Montada '+(index+1) : (selected ? 'Montar barricada ' : 'Barricada ')+(index+1);
     label(x-(castle.illustrated && index===2 ? 52 : 0),y-39,name,built?'#8be4ba':selected?'#f2cc83':'#d2ded5');
   });
   if (inVisibleSector(castle.hall)) {
@@ -555,6 +824,7 @@ function format(ms) {
 }
 function updateTimes() {
   const now=performance.now();
+  tickSiege(now);
   $('assemblyTime').textContent=format(state.assemblyStart === null ? null : (state.assemblyEnd ?? now)-state.assemblyStart);
   const elapsed=state.runStart === null ? null : (state.runEnd ?? now)-state.runStart;
   $('runTime').textContent=format(elapsed);
@@ -575,7 +845,7 @@ function renderRecords() {
   const list=$('records');
   const saved=scores[state.recordKey] || {};
   list.replaceChildren();
-  [['npc-b0','Barricada 1'],['npc-b1','Barricada 2'],['npc-b2','Barricada 3'],['npc-short','Rodada de 4 pistas'],['flag','Bandeiras'],['npc-mission','Missão completa'],['walk','Até a barricada e montagem'],['series','Três barricadas · 3 → 2 → 1']].forEach(([key,label]) => {
+  [['npc-b0','Barricada 1'],['npc-b1','Barricada 2'],['npc-b2','Barricada 3'],['npc-short','Rodada de 4 pistas'],['flag','Bandeiras'],['npc-mission','Missão completa'],['walk','Até a barricada e montagem'],['series','Três barricadas · 3 → 2 → 1'],['siege','Defesa do Emperium']].forEach(([key,label]) => {
     const row=document.createElement('li');
     row.textContent=label+' · '+format(saved[key.startsWith('npc-b') || key==='npc-short' ? key : runRecordKey(key)] ?? null);
     list.append(row);
@@ -583,6 +853,7 @@ function renderRecords() {
   $('storage-note').textContent=storageAvailable ? 'Salvos neste navegador.' : 'Disponíveis durante esta sessão.';
 }
 function startRun() {
+  if (state.siege) return;
   if (state.mode === 'flag' || state.mode === 'mission' || walkingAssembly()) state.runStart ??= performance.now();
 }
 function finishRun() {
@@ -612,8 +883,9 @@ function openWalkingAssembly() {
 function availableAction() {
   if (state.runEnd !== null || (state.mode === 'build' && state.built.size)) return '';
   if (state.mode === 'build') return 'barrier';
+  if (state.siege?.respawnAt) return '';
   if (same(state.point,state.castle.hall)) return 'flag';
-  if (state.mode !== 'flag' && (state.mode !== 'mission' || state.usedFlag)) {
+  if ((!state.siege || walkingAssembly()) && state.mode !== 'flag' && (state.mode !== 'mission' || state.usedFlag)) {
     const index=state.castle.barriers.findIndex((position,index) =>
       near(state.point,position) && !state.built.has(index) && (state.mode === 'free' || index === state.target));
     if (index >= 0) return 'barrier';
@@ -645,6 +917,7 @@ function openInteraction() {
   render();
 }
 function takeFlag(destination) {
+  interruptRecall(performance.now());
   stopMotion();
   state.scenery=null;
   state.panel='';
@@ -698,13 +971,14 @@ function assemble(choice) {
   state.assemblyEnd=performance.now();
   const time=state.assemblyEnd-state.assemblyStart;
   state.built.add(state.active);
+  if (state.siege) state.siege.walls[state.active]=wallMaxHealth;
   saveRecord(state.shortAssembly ? 'npc-short' : 'npc-b'+state.active,time);
   state.panel='';
   state.returned=state.mode === 'mission';
   say('Barricada '+(state.active+1)+' montada em '+format(time)+'.'+(state.returned ? ' Vá até o Emperium.' : ''));
-  if (state.mode === 'series' && state.target > 0) {
+  if (state.siege || (state.mode === 'series' && state.target > 0)) {
     state.target--;
-    say('Barricada '+(state.active+1)+' montada. Agora vá até a Barricada '+(state.target+1)+'.');
+    say(state.target>=0 ? 'Barricada '+(state.active+1)+' montada. Agora vá até a Barricada '+(state.target+1)+'.' : 'As três barricadas estão prontas. Clique em Iniciar invasão.');
     render();
   } else if (walkingAssembly()) {
     finishRun();
@@ -795,6 +1069,7 @@ function render() {
   draw();
   updateTimes();
   renderRecords();
+  updateSiegeHud(performance.now());
   const available=availableAction();
   $('interact').disabled=Boolean(state.panel) || !available;
   const inBarricade=state.panel === 'barrier';
@@ -816,7 +1091,11 @@ function render() {
     return;
   }
   $('context').textContent=available ? 'Use Interagir para abrir '+(available === 'flag' ? 'a bandeira.' : 'a montagem.') : 'Caminhe até um ponto de interação.';
-  if (state.mode === 'series' && state.runEnd === null) {
+  if (state.siege && state.runEnd===null) {
+    $('context').textContent=state.siege.phase==='prepare'
+      ? 'Prepare as barricadas em ordem 3 → 2 → 1. Use Defender aqui para posicionar seus aliados antes da invasão.'
+      : 'Atacantes em vermelho e aliados em azul. Use Espaço para atacar de perto e R para chamar os aliados.';
+  } else if (state.mode === 'series' && state.runEnd === null) {
     $('context').textContent='Monte a barricada '+(state.target+1)+' para seguir a ordem 3 → 2 → 1.';
   }
   if (buildOnly && state.built.size) {
@@ -834,9 +1113,10 @@ function render() {
 }
 function stopWalking() { clearInterval(walking); walking=0; }
 function move(dx,dy) {
-  if (state.panel || state.mode === 'build' || state.runEnd !== null) return false;
+  if (state.panel || state.mode === 'build' || state.runEnd !== null || state.siege?.respawnAt) return false;
   const next=[state.point[0]+dx,state.point[1]+dy];
   if (!state.floor.has(keyOf(next))) return false;
+  interruptRecall(performance.now());
   const from=state.point;
   state.point=next;
   const movement=project(next)[0]-project(from)[0];
@@ -850,10 +1130,10 @@ function move(dx,dy) {
   if (!arrival()) render();
   return true;
 }
-function pathTo(target) {
-  const origin=keyOf(state.point);
+function pathTo(target,start=state.point) {
+  const origin=keyOf(start);
   const parents=new Map([[origin,null]]);
-  const queue=[state.point];
+  const queue=[start];
   for(let i=0;i<queue.length;i++) {
     const point=queue[i], key=keyOf(point);
     if (same(point,target)) {
@@ -930,6 +1210,13 @@ function moveWithControls([dx,dy]) {
 const keys={ArrowLeft:[-1,0],a:[-1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowRight:[1,0],d:[1,0]};
 document.addEventListener('keydown',event => {
   if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('button,select,input')) return;
+  if (state.siege && !state.panel && ['r','g',' '].includes(event.key.toLowerCase())) {
+    event.preventDefault();
+    if (event.key.toLowerCase()==='r') callRecall();
+    else if (event.key.toLowerCase()==='g') markDefense();
+    else strikeInvader();
+    return;
+  }
   const direction=Object.hasOwn(keys,event.key) && keys[event.key];
   if (direction) {
     event.preventDefault(); moveWithControls(direction);
@@ -951,6 +1238,12 @@ $('view-toggle').onclick=() => {
   $('view-toggle').textContent=closeView ? 'Ver castelo inteiro' : 'Aproximar câmera';
   if (!motionFrame) drawWorld();
 };
+for (const [id,action] of [['siege-start',startInvasion],['siege-order',markDefense],['siege-strike',strikeInvader],['siege-recall',callRecall]]) {
+  $(id).onclick=() => {
+    action();
+    canvas.focus({preventScroll:true});
+  };
+}
 $('interact').onclick=openInteraction;
 $('restart').onclick=reset;
 $('castle').onchange=reset;
