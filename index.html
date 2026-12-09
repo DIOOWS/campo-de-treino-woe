@@ -50,7 +50,7 @@ html{scrollbar-gutter:stable}body:has(#barricade-modal[open]){overflow:hidden}
 <span class="team-ally"><img id="ally-icon" alt="">◆ Aliados · escudo azul</span>
 <span class="team-enemy"><img id="enemy-icon" alt="">▲ Invasores · armadura vermelha</span>
 </div>
-<div class="siege-score"><span>Emperium <strong id="siege-crystal"></strong></span><span>Líder <strong id="siege-leader"></strong></span><span>Aliados <strong id="siege-allies"></strong></span><span id="siege-wave"></span></div>
+<div class="siege-score"><span>Emperium <strong id="siege-crystal"></strong></span><span>Líder <strong id="siege-leader"></strong></span><span>Aliados <strong id="siege-allies"></strong></span><span id="siege-wave"></span><span>Chefe <strong id="siege-boss"></strong></span></div>
 <div class="siege-controls">
 <button id="siege-start" type="button" class="primary">Iniciar invasão</button>
 <button id="siege-order" type="button">Defender aqui [G]</button>
@@ -208,11 +208,13 @@ function floorPlan(castle) {
   return tiles;
 }
 const siegeWaves=[
-  {count:4,health:26,damage:4,spawn:1600},
-  {count:6,health:35,damage:5,spawn:1400},
-  {count:8,health:44,damage:6,spawn:1200}
+  {count:24,health:29,damage:5,spawn:14500,group:3},
+  {count:30,health:39,damage:6,spawn:14500,group:4},
+  {count:36,health:48,damage:7,spawn:11800,group:4}
 ];
 const siegePulse=450;
+const bossInterval=120000;
+const allyMaxHealth=90;
 const playerMaxHealth=100;
 const crystalMaxHealth=150;
 const wallMaxHealth=105;
@@ -220,9 +222,10 @@ const wallMaxHealth=105;
 function newSiege() {
   return {
     phase:'prepare',wave:0,deadline:0,nextSpawn:0,nextPulse:0,nextFrame:0,remaining:0,
-    leader:playerMaxHealth,crystal:crystalMaxHealth,walls:[0,0,0],
-    allies:[[7,0],[16,1],[25,1],[33,1]].map(position=>({position,hp:56})),
-    enemies:[],hold:null,recallEnd:null,recallReady:0,strikeReady:0,respawnAt:0,
+    nextWave:0,nextBoss:0,bossesSpawned:0,needsRender:false,
+    leader:playerMaxHealth,crystal:crystalMaxHealth,walls:[0,0,0],destroyed:new Set(),
+    allies:[[3,0],[4,2],[7,0],[9,2],[13,1],[18,1]].map(position=>({position,hp:allyMaxHealth,maxHp:allyMaxHealth})),
+    enemies:[],hold:[5,1],recallEnd:null,recallReady:0,strikeReady:0,respawnAt:0,
     defeated:0
   };
 }
@@ -263,16 +266,40 @@ function beginWave(now) {
   const s=state.siege;
   s.phase='wave';
   s.wave++;
-  s.remaining=siegeWaves[s.wave-1].count;
+  s.remaining+=siegeWaves[s.wave-1].count;
   s.nextSpawn=now;
-  state.runStart ??= now;
+  s.nextWave=now+bossInterval;
+  if (state.runStart===null) {
+    state.runStart=now;
+    s.nextBoss=now+bossInterval;
+  } else {
+    s.leader=Math.min(playerMaxHealth,s.leader+20);
+    for (const ally of s.allies) if (ally.hp>0) ally.hp=Math.min(allyMaxHealth,ally.hp+18);
+  }
   say('Onda '+s.wave+' de 3: invasores vermelhos entrando pelo portão do Pátio Externo.');
+}
+function spawnBoss(now) {
+  const s=state.siege;
+  s.bossesSpawned++;
+  const health=135+30*s.bossesSpawned;
+  s.enemies.push({position:[...state.castle.home],hp:health,maxHp:health,damage:12,
+    nextMove:now,boss:true});
+  s.nextBoss+=bossInterval;
+  say('Chefe invasor entrou pelo portão do Pátio Externo junto com a tropa.');
+}
+function updateSiegeTarget() {
+  const s=state.siege;
+  const next=[2,1,0].find(index=>s.walls[index]===0) ?? -1;
+  if (state.panel==='barrier' && state.active!==next) clearBarricadeAttempt();
+  state.target=next;
 }
 function resolveSiege(won,now) {
   const s=state.siege;
   s.phase=won ? 'victory' : 'defeat';
   s.recallEnd=null;
   state.runEnd=now;
+  if (state.panel==='barrier') clearBarricadeAttempt();
+  state.panel='';
   stopWalking();
   if (won) saveRecord(runRecordKey('siege'),now-state.runStart);
   say(won ? 'Vitória! Você resistiu às três ondas e protegeu o Emperium.' : 'O Emperium foi destruído. Reinicie para reorganizar a defesa.');
@@ -335,10 +362,13 @@ function moveAllies(s,now) {
   const stations=s.hold ? rallyPoints(s.hold,alive.length) : [];
   alive.forEach((ally,index)=>{
     const enemy=nearestUnit(s.enemies,ally.position,2);
-    if (enemy) { ally.attackUntil=now+210; wound(enemy,6,now); }
-    else if (stations[index] && !same(ally.position,stations[index])) {
-      const next=pathTo(stations[index],ally.position)[0];
-      if (next) stepCombatant(ally,next,now);
+    if (enemy) { ally.attackUntil=now+210; wound(enemy,8,now); }
+    else {
+      ally.hp=Math.min(allyMaxHealth,ally.hp+3);
+      if (stations[index] && !same(ally.position,stations[index])) {
+        const next=pathTo(stations[index],ally.position)[0];
+        if (next) stepCombatant(ally,next,now);
+      }
     }
   });
 }
@@ -353,7 +383,10 @@ function advanceEnemies(s,now) {
       s.walls[wall]=Math.max(0,s.walls[wall]-enemy.damage);
       if (s.walls[wall]===0) {
         state.built.delete(wall);
-        say('A Barricada '+(wall+1)+' caiu.');
+        s.destroyed.add(wall);
+        updateSiegeTarget();
+        s.needsRender=true;
+        say('A Barricada '+(wall+1)+' caiu. Próxima reconstrução: Barricada '+(state.target+1)+'.');
       }
       continue;
     }
@@ -370,7 +403,12 @@ function advanceEnemies(s,now) {
       if (!s.leader) {
         stopWalking();
         s.respawnAt=now+4500;
+        if (state.panel==='barrier') clearBarricadeAttempt();
+        state.panel='';
         say('Líder derrubado. Você voltará ao Emperium em instantes.');
+        syncBarricadeModal(false);
+        $('actions').replaceChildren();
+        $('context').textContent='Aguarde o retorno do líder ao Emperium.';
       }
       continue;
     }
@@ -410,28 +448,39 @@ function tickSiege(now) {
     s.recallReady=now+24000;
     say('Recall concluído. '+allies.length+' aliados se reagruparam com você.');
   }
-  if ((s.phase==='countdown'||s.phase==='break') && now>=s.deadline) beginWave(now);
+  if (s.phase==='countdown' && now>=s.deadline) beginWave(now);
+  if (s.phase==='wave') {
+    if (s.wave<siegeWaves.length && now>=s.nextWave) beginWave(now);
+    if (now>=s.nextBoss) spawnBoss(now);
+  }
   if (s.phase==='wave' && s.remaining && now>=s.nextSpawn) {
     const rules=siegeWaves[s.wave-1];
-    s.enemies.push({position:[...state.castle.home],hp:rules.health,maxHp:rules.health,damage:rules.damage,nextMove:now});
-    s.remaining--;
+    const size=Math.min(rules.group,s.remaining);
+    for(let i=0;i<size;i++) {
+      s.enemies.push({position:[...state.castle.home],hp:rules.health,maxHp:rules.health,damage:rules.damage,nextMove:now+i*210});
+    }
+    s.remaining-=size;
     s.nextSpawn=now+rules.spawn;
   }
   if (now>=s.nextPulse) {
     s.nextPulse=now+siegePulse;
     moveAllies(s,now);
-    if (s.phase==='wave') advanceEnemies(s,now);
+    if (s.phase==='wave') {
+      if (!s.respawnAt && !nearestUnit(s.enemies,state.point,3)) s.leader=Math.min(playerMaxHealth,s.leader+2);
+      advanceEnemies(s,now);
+    }
     const before=s.enemies.length;
     s.enemies=s.enemies.filter(unit=>unit.hp>0);
     s.defeated+=before-s.enemies.length;
     if (!s.crystal) {resolveSiege(false,now);return;}
-    if (s.phase==='wave' && !s.remaining && !s.enemies.length) {
-      if (s.wave===siegeWaves.length) {resolveSiege(true,now);return;}
-      s.phase='break';
-      s.deadline=now+5000;
-      s.leader=Math.min(playerMaxHealth,s.leader+20);
-      for (const a of s.allies) if (a.hp>0) a.hp=Math.min(56,a.hp+12);
-      say('Onda repelida. Use a pausa para reagrupar a defesa.');
+    if (s.phase==='wave' && s.wave===siegeWaves.length && !s.remaining && !s.enemies.length) {
+      resolveSiege(true,now);
+      return;
+    }
+    if (s.needsRender) {
+      s.needsRender=false;
+      render();
+      return;
     }
     if (!motionFrame) draw();
   }
@@ -455,6 +504,9 @@ function updateSiegeHud(now) {
   const outer=foes.filter(unit=>inCourtyard(unit.position)).length;
   $('siege-wave').textContent=s.phase==='prepare' ? 'A invasão começa pelo portão do Pátio Externo.'
     : 'Invasores ativos: '+outer+' no pátio · '+(foes.length-outer)+' na fortaleza · '+s.defeated+' repelidos';
+  const bosses=foes.filter(unit=>unit.boss);
+  $('siege-boss').textContent=bosses.length ? bosses.map(unit=>unit.hp+'/'+unit.maxHp+' PV').join(' · ') :
+    state.runEnd!==null ? '—' : s.nextBoss ? 'em '+secondsLeft(s.nextBoss,now)+' s' : 'a cada 2 min';
   $('siege-start').hidden=s.phase!=='prepare';
   $('siege-start').disabled=Boolean(state.panel);
   $('siege-order').disabled=Boolean(state.panel || s.respawnAt || state.runEnd!==null || !alive);
@@ -464,7 +516,7 @@ function updateSiegeHud(now) {
   recall.textContent=s.recallEnd ? 'Recall · conjurando' : now<s.recallReady ? 'Recall · '+secondsLeft(s.recallReady,now)+' s' : 'Recall [R]';
 }
 function drawCombatant(unit,x,y,enemy,offset,now) {
-  const hue=enemy?'#ff8d80':'#96d4ff';
+  const hue=unit.boss?'#ffd46e':enemy?'#ff8d80':'#96d4ff';
   if (unit.from && inVisibleSector(unit.from)) {
     const t=Math.min(1,(now-unit.stepAt)/230);
     const [ox,oy]=project(unit.from);
@@ -480,18 +532,22 @@ function drawCombatant(unit,x,y,enemy,offset,now) {
   pen.stroke();
   const sprite=enemy ? enemySprite : allySprite;
   if (artReady(sprite)) {
-    const h=54,w=h*sprite.naturalWidth/sprite.naturalHeight;
+    const h=unit.boss?72:54,w=h*sprite.naturalWidth/sprite.naturalHeight;
     pen.drawImage(sprite,Math.round(x-w/2),Math.round(y-h),w,h);
   } else {
     surface([[x-11,y-32],[x+8,y-32],[x+12,y-5],[x-10,y-5]],hue,'#292b30');
     pen.fillStyle='#bac0c1';pen.fillRect(x-7,y-40,14,12);
   }
-  const max=unit.maxHp ?? 56;
-  pen.fillStyle='#111519';pen.fillRect(x-15,y-62,30,5);
+  const barY=y-(unit.boss?79:62);
+  const max=unit.maxHp ?? allyMaxHealth;
+  pen.fillStyle='#111519';pen.fillRect(x-15,barY,30,5);
   pen.fillStyle=now<(unit.hitUntil ?? 0)?'#fff5d1':hue;
-  pen.fillRect(x-14,y-61,28*unit.hp/max,3);
-  const symbol=enemy ? [[x,y-70],[x+5,y-64],[x-5,y-64]] : [[x,y-72],[x+4,y-68],[x,y-64],[x-4,y-68]];
-  surface(symbol,hue,'#241d23');
+  pen.fillRect(x-14,barY+1,28*unit.hp/max,3);
+  if(unit.boss) label(x,barY-13,'CHEFE',hue);
+  else {
+    const symbol=enemy ? [[x,y-70],[x+5,y-64],[x-5,y-64]] : [[x,y-72],[x+4,y-68],[x,y-64],[x-4,y-68]];
+    surface(symbol,hue,'#241d23');
+  }
 }
 
 function reset() {
@@ -523,7 +579,7 @@ function reset() {
     openBarricade(target);
     say('Escolha uma rodada para começar a montagem cronometrada.');
   } else if (mode === 'siege') {
-    say('Prepare as defesas e clique em Iniciar invasão quando estiver pronto.');
+    say('Os aliados estão avançando ao pátio. Prepare as defesas e clique em Iniciar invasão.');
   } else if (series) {
     say('Comece pelo Emperium e monte as barricadas na ordem 3 → 2 → 1.');
   } else {
@@ -533,7 +589,7 @@ function reset() {
 }
 function walkingAssembly() {
   return state.mode === 'walk' || state.mode === 'series' ||
-    state.siege?.phase==='prepare' && state.target>=0;
+    state.siege && state.runEnd===null && !state.siege.respawnAt && state.target>=0;
 }
 function say(message) { $('status').textContent = message; }
 function objective() {
@@ -837,8 +893,11 @@ function drawWorld(point=state.point,motion=0) {
     const [x,y]=project(position);
     const built=state.built.has(index);
     const selected=walkingAssembly() && index === state.target;
+    const broken=state.siege?.destroyed.has(index);
     const name=built && activeSiege() ? 'Barricada '+(index+1)+' · '+state.siege.walls[index] :
-      built ? 'Montada '+(index+1) : (selected ? 'Montar barricada ' : 'Barricada ')+(index+1);
+      built ? 'Montada '+(index+1) :
+      broken ? (selected ? 'Reconstruir barricada ' : 'Derrubada ')+(index+1) :
+      (selected ? 'Montar barricada ' : 'Barricada ')+(index+1);
     label(x-(castle.illustrated && index===2 ? 52 : 0),y-39,name,built?'#8be4ba':selected?'#f2cc83':'#d2ded5');
   });
   if (inVisibleSector(castle.hall)) {
@@ -1042,14 +1101,20 @@ function assemble(choice) {
   state.assemblyEnd=performance.now();
   const time=state.assemblyEnd-state.assemblyStart;
   state.built.add(state.active);
-  if (state.siege) state.siege.walls[state.active]=wallMaxHealth;
+  if (state.siege) {
+    state.siege.walls[state.active]=wallMaxHealth;
+    state.siege.destroyed.delete(state.active);
+  }
   saveRecord(state.shortAssembly ? 'npc-short' : 'npc-b'+state.active,time);
   state.panel='';
   state.returned=state.mode === 'mission';
   say('Barricada '+(state.active+1)+' montada em '+format(time)+'.'+(state.returned ? ' Vá até o Emperium.' : ''));
   if (state.siege || (state.mode === 'series' && state.target > 0)) {
-    state.target--;
-    say(state.target>=0 ? 'Barricada '+(state.active+1)+' montada. Agora vá até a Barricada '+(state.target+1)+'.' : 'As três barricadas estão prontas. Clique em Iniciar invasão.');
+    if (state.siege) updateSiegeTarget();
+    else state.target--;
+    if (state.target>=0) say('Barricada '+(state.active+1)+' levantada. Próxima: Barricada '+(state.target+1)+'.');
+    else if (state.siege.phase==='prepare') say('As três barricadas foram montadas. Clique em Iniciar invasão.');
+    else say('Barricadas de pé. Continue defendendo o Emperium.');
     render();
   } else if (walkingAssembly()) {
     finishRun();
@@ -1076,8 +1141,11 @@ function renderBarricade() {
   $('npc-name').textContent='Control Device · Barricada '+(state.active+1);
   const context=$('context');
   if (state.phase === 'intro') {
-    context.textContent=walkingAssembly() ? 'Você chegou ao ponto de montagem. A barricada ainda está desmontada.' : 'The barricade needs repairs. Get your materials ready.';
-    setHint('Leia a frase em inglês e escolha um dos quatro materiais. Você também pode usar ↑ ou ↓ e Enter.');
+    context.textContent=state.siege?.destroyed.has(state.active) ? 'A barricada foi derrubada. Responda às pistas para levantá-la novamente.' :
+      walkingAssembly() ? 'Você chegou ao ponto de montagem. A barricada ainda está desmontada.' :
+      'The barricade needs repairs. Get your materials ready.';
+    setHint(activeSiege() ? 'A invasão continua enquanto você responde. Leia a pista e escolha o material.' :
+      'Leia a frase em inglês e escolha um dos quatro materiais. Você também pode usar ↑ ou ↓ e Enter.');
     if (state.mode === 'build') {
       addAction('Treinar as 4 pistas do vídeo',() => startAssembly(true));
       addAction('Simular montagem completa · 10 a 15 perguntas',() => startAssembly(false));
@@ -1115,12 +1183,15 @@ function syncBarricadeModal(visible) {
     canvas.focus({preventScroll:true});
   }
 }
-function exitBarricade() {
-  if (state.panel !== 'barrier') return;
+function clearBarricadeAttempt() {
   state.panel='';
   state.phase='';
   state.assemblyStart=null;
   state.assemblyEnd=null;
+}
+function exitBarricade() {
+  if (state.panel !== 'barrier') return;
+  clearBarricadeAttempt();
   say('Você saiu da montagem. Interaja com a barricada para tentar de novo.');
   render();
 }
@@ -1131,7 +1202,7 @@ function render() {
   $('map-panel').hidden=buildOnly;
   $('scene-hud').hidden=!state.castle.illustrated;
   $('map-instructions').textContent=walkingAssembly()
-    ? 'Clique no ponto Montar barricada ou caminhe até ele. O teste abre ao chegar perto.'
+    ? 'Clique em Montar barricada ou caminhe até o ponto marcado. O teste abre ao chegar perto.'
     : 'Clique no piso para caminhar ou use WASD ou as setas. Use Enter perto de um ponto para interagir.';
   $('run-metric').hidden=buildOnly;
   $('run-metric').querySelector('small').textContent=walkingAssembly() ? 'Trajeto + montagem' : 'Missão';
@@ -1164,8 +1235,10 @@ function render() {
   $('context').textContent=available ? 'Use Interagir para abrir '+(available === 'flag' ? 'a bandeira.' : 'a montagem.') : 'Caminhe até um ponto de interação.';
   if (state.siege && state.runEnd===null) {
     $('context').textContent=state.siege.phase==='prepare'
-      ? 'Prepare as barricadas em ordem 3 → 2 → 1. Use Defender aqui para posicionar seus aliados antes da invasão.'
-      : 'Vermelho com machado: invasor. Azul com escudo: aliado. Veja acima quantos inimigos estão em cada área. Use Espaço para atacar de perto e R para reagrupar.';
+      ? 'Os aliados avançam para o pátio. Monte as barricadas na ordem 3 → 2 → 1 e inicie a invasão.'
+      : state.target>=0
+        ? 'A invasão está em andamento. A Barricada '+(state.target+1)+' é a próxima para montar ou reconstruir. Use Espaço para atacar e R para reagrupar.'
+        : 'Use Espaço para atacar de perto e R para reagrupar. Veja acima quantos invasores estão em cada área.';
   } else if (state.mode === 'series' && state.runEnd === null) {
     $('context').textContent='Monte a barricada '+(state.target+1)+' para seguir a ordem 3 → 2 → 1.';
   }
