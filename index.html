@@ -57,7 +57,7 @@ html{scrollbar-gutter:stable}body:has(#barricade-modal[open]){overflow:hidden}
 <button id="siege-strike" type="button">Atacar [Espaço]</button>
 <button id="siege-recall" type="button">Recall [R]</button>
 </div></div>
-<div class="scene-frame"><canvas id="map" width="800" height="530" tabindex="0" aria-label="Mapa do castelo. Use as setas ou WASD para andar e Enter para interagir."></canvas><div id="scene-hud" class="scene-hud" hidden aria-hidden="true"><span>CAMPO DE TREINO WoE</span><span id="scene-timer">00:00.0</span></div></div>
+<div class="scene-frame"><canvas id="map" width="800" height="530" tabindex="0" aria-label="Mapa do castelo. Use as setas ou WASD para andar. Clique no rótulo da barricada para montar."></canvas><div id="scene-hud" class="scene-hud" hidden aria-hidden="true"><span>CAMPO DE TREINO WoE</span><span id="scene-timer">00:00.0</span></div></div>
 <div class="legend"><span class="you">● Você</span><span class="flag">⚑ Bandeira</span><span class="barr">①–③ Barricadas</span><span>✧ Emperium</span></div>
 <div class="controls" aria-label="Controles">
 <button data-dir="-1,0" aria-label="Esquerda">←</button><button data-dir="0,-1" aria-label="Acima">↑</button><button data-dir="0,1" aria-label="Abaixo">↓</button><button data-dir="1,0" aria-label="Direita">→</button>
@@ -995,31 +995,25 @@ function finishRun() {
   render();
 }
 function arrival() {
-  if (state.runEnd !== null) return;
-  if (state.mode === 'flag' && state.usedFlag && near(state.point,state.castle.barriers[state.target])) finishRun();
-  if (state.mode === 'mission' && state.returned && near(state.point,state.castle.core)) finishRun();
-  if (walkingAssembly() && !state.panel && near(state.point,state.castle.barriers[state.target])) {
-    openWalkingAssembly();
-    return true;
-  }
-  return false;
+  if (state.runEnd !== null) return false;
+  const flagReached=state.mode==='flag' && state.usedFlag && near(state.point,state.castle.barriers[state.target]);
+  const coreReached=state.mode==='mission' && state.returned && near(state.point,state.castle.core);
+  if (!flagReached && !coreReached) return false;
+  finishRun();
+  return true;
 }
-function openWalkingAssembly() {
-  stopWalking();
-  openBarricade(state.target);
-  say('Você chegou. Clique em Começar montagem para fazer o teste.');
-  render();
+function canMount(index) {
+  return state.runEnd===null && !state.siege?.respawnAt && !state.built.has(index) &&
+    state.mode!=='flag' && (state.mode!=='mission' || state.usedFlag) &&
+    (state.mode==='free' || index===state.target);
+}
+function nearbyBarricade() {
+  return state.castle.barriers.findIndex((position,index)=>near(state.point,position) && canMount(index));
 }
 function availableAction() {
-  if (state.runEnd !== null || (state.mode === 'build' && state.built.size)) return '';
-  if (state.mode === 'build') return 'barrier';
-  if (state.siege?.respawnAt) return '';
+  if (state.runEnd !== null || state.mode==='build' || state.siege?.respawnAt) return '';
   if (same(state.point,state.castle.hall)) return 'flag';
-  if ((!state.siege || walkingAssembly()) && state.mode !== 'flag' && (state.mode !== 'mission' || state.usedFlag)) {
-    const index=state.castle.barriers.findIndex((position,index) =>
-      near(state.point,position) && !state.built.has(index) && (state.mode === 'free' || index === state.target));
-    if (index >= 0) return 'barrier';
-  }
+  if (nearbyBarricade()>=0) return 'barrier';
   if (near(state.point,state.castle.hall)) return 'flag';
   return '';
 }
@@ -1030,16 +1024,21 @@ function openBarricade(index) {
   state.assemblyStart=null;
   state.assemblyEnd=null;
 }
-function openInteraction() {
-  if (state.panel) return;
-  const action=availableAction();
+function openInteraction(destination) {
+  if (state.panel || state.siege?.respawnAt || state.runEnd!==null) return;
+  const action=destination===undefined ? availableAction() : destination==='flag' ? 'flag' : 'barrier';
   if (!action) return;
+  const index=Number.isInteger(destination) ? destination : nearbyBarricade();
+  if (action==='barrier' && (index<0 || !canMount(index) || !near(state.point,state.castle.barriers[index]))) {
+    if (state.target>=0 && index>=0 && index!==state.target) say('Monte primeiro a Barricada '+(state.target+1)+'.');
+    return;
+  }
+  if (action==='flag' && !near(state.point,state.castle.hall)) return;
   stopWalking();
   startRun();
-  if (action === 'barrier') {
-    const index=state.mode === 'free' ? state.castle.barriers.findIndex((position,i) => near(state.point,position) && !state.built.has(i)) : state.target;
+  if (action==='barrier') {
     openBarricade(index);
-    say('Clique em Continue para começar a montagem cronometrada.');
+    say('Clique em Começar montagem para fazer o teste.');
   } else {
     state.panel='flag';
     say('Escolha o destino da bandeira.');
@@ -1150,7 +1149,7 @@ function renderBarricade() {
       addAction('Treinar as 4 pistas do vídeo',() => startAssembly(true));
       addAction('Simular montagem completa · 10 a 15 perguntas',() => startAssembly(false));
     } else {
-      addAction(walkingAssembly() ? 'Começar montagem' : 'Continue',() => startAssembly(false));
+      addAction('Começar montagem',() => startAssembly(false));
     }
     return;
   }
@@ -1201,9 +1200,7 @@ function render() {
   $('layout').classList.toggle('illustrated',state.castle.illustrated && !buildOnly);
   $('map-panel').hidden=buildOnly;
   $('scene-hud').hidden=!state.castle.illustrated;
-  $('map-instructions').textContent=walkingAssembly()
-    ? 'Clique em Montar barricada ou caminhe até o ponto marcado. O teste abre ao chegar perto.'
-    : 'Clique no piso para caminhar ou use WASD ou as setas. Use Enter perto de um ponto para interagir.';
+  $('map-instructions').textContent='Clique no piso ou use WASD ou as setas para andar. Clique no rótulo da barricada para montar.';
   $('run-metric').hidden=buildOnly;
   $('run-metric').querySelector('small').textContent=walkingAssembly() ? 'Trajeto + montagem' : 'Missão';
   $('practice-title').textContent=buildOnly ? 'Montagem de barricada' : 'Treino';
@@ -1213,7 +1210,10 @@ function render() {
   renderRecords();
   updateSiegeHud(performance.now());
   const available=availableAction();
-  $('interact').disabled=Boolean(state.panel) || !available;
+  const interact=$('interact');
+  interact.disabled=Boolean(state.panel) || !available;
+  const nearby=available==='barrier' ? nearbyBarricade() : -1;
+  interact.textContent=nearby>=0 ? (state.siege?.destroyed.has(nearby) ? 'Reconstruir barricada ' : 'Montar barricada ')+(nearby+1) : 'Interagir';
   const inBarricade=state.panel === 'barrier';
   $('dialogue').classList.toggle('npc',inBarricade);
   $('dialogue').classList.toggle('choosing',inBarricade && state.phase === 'select');
@@ -1232,7 +1232,7 @@ function render() {
     addAction('Voltar ao mapa',() => {state.panel=''; say('Menu de bandeiras fechado.'); render();});
     return;
   }
-  $('context').textContent=available ? 'Use Interagir para abrir '+(available === 'flag' ? 'a bandeira.' : 'a montagem.') : 'Caminhe até um ponto de interação.';
+  $('context').textContent=available ? 'Clique para abrir '+(available === 'flag' ? 'a bandeira.' : 'a montagem.') : 'Caminhe até um ponto de interação.';
   if (state.siege && state.runEnd===null) {
     $('context').textContent=state.siege.phase==='prepare'
       ? 'Os aliados avançam para o pátio. Monte as barricadas na ordem 3 → 2 → 1 e inicie a invasão.'
@@ -1318,12 +1318,19 @@ canvas.addEventListener('click',event => {
   const isCore=state.returned && inVisibleSector(state.castle.core) && Math.abs(coreX-x)<=34 && y>=coreY-55 && y<=coreY+18;
   const target=isCore ? state.castle.core : marker ?? tileAt(x,y);
   if (!target) return;
-  walkTo(target,markers.some(position => same(target,position)));
+  if (!isCore && marker===state.castle.hall) {walkTo(target,()=>openInteraction('flag'));return;}
+  const index=!isCore && marker ? state.castle.barriers.indexOf(marker) : -1;
+  if (index>=0 && !state.built.has(index) && (walkingAssembly() || canMount(index))) {
+    if (canMount(index)) walkTo(target,()=>openInteraction(index));
+    else if (state.target>=0 && index!==state.target) say('Monte primeiro a Barricada '+(state.target+1)+'.');
+    return;
+  }
+  walkTo(target);
 });
-function walkTo(target,isInteractable=false) {
+function walkTo(target,onArrival) {
   stopWalking();
   canvas.focus({preventScroll:true});
-  if (same(target,state.point) && isInteractable) { openInteraction(); return; }
+  if (same(target,state.point)) {onArrival?.();return;}
   const route=pathTo(target);
   if (!route.length) return;
   walking=setInterval(() => {
@@ -1331,7 +1338,7 @@ function walkTo(target,isInteractable=false) {
     const moved=move(next[0]-state.point[0],next[1]-state.point[1]);
     if (!moved || !route.length || state.panel || state.runEnd !== null) {
       stopWalking();
-      if (moved && isInteractable && state.runEnd === null) openInteraction();
+      if (moved && !route.length && state.runEnd===null) onArrival?.();
     }
   },walkInterval);
 }
@@ -1364,8 +1371,8 @@ document.addEventListener('keydown',event => {
   const direction=Object.hasOwn(keys,event.key) && keys[event.key];
   if (direction) {
     event.preventDefault(); moveWithControls(direction);
-  } else if(event.key === 'Enter' && !state.panel) {
-    event.preventDefault(); openInteraction();
+  } else if(event.key==='Enter' && !state.panel && availableAction()==='flag') {
+    event.preventDefault(); openInteraction('flag');
   }
 });
 document.querySelectorAll('[data-dir]').forEach(button => {
@@ -1388,7 +1395,7 @@ for (const [id,action] of [['siege-start',startInvasion],['siege-order',markDefe
     canvas.focus({preventScroll:true});
   };
 }
-$('interact').onclick=openInteraction;
+$('interact').onclick=()=>openInteraction();
 $('restart').onclick=reset;
 $('castle').onchange=reset;
 $('mode').onchange=reset;
